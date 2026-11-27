@@ -50,9 +50,10 @@ def run_simulation(
     client: TextGenerator,
     *,
     rounds: int = 2,
+    max_tokens: int = 600,
 ) -> list[str]:
     personas = build_personas(decision, options, user_context)
-    return Debate(client, personas, decision).run(rounds=rounds)
+    return Debate(client, personas, decision).run(rounds=rounds, max_tokens=max_tokens)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -65,6 +66,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--context", default="", help="Background, values, and constraints.")
     parser.add_argument("--rounds", type=int, default=2, help="Number of debate rounds (default: 2).")
     parser.add_argument("--model", default=None, help="Model to use, overrides DECISION_SIMULATOR_MODEL.")
+    parser.add_argument("--max-tokens", type=int, default=600, help="Max tokens per reply (default: 600).")
     parser.add_argument("--json", action="store_true", help="Print the completed report as JSON.")
     parser.add_argument("--output", type=str, help="Write the completed report to a local JSON file.")
     return parser
@@ -73,6 +75,9 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None, client: TextGenerator | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+
+    if args.max_tokens < 1:
+        parser.error("--max-tokens must be at least 1.")
 
     try:
         if args.decision is None and args.options is None:
@@ -89,7 +94,7 @@ def main(argv: list[str] | None = None, client: TextGenerator | None = None) -> 
 
         generator = client or ClaudeClient(model=args.model)
         transcript = run_simulation(
-            decision, options, user_context, generator, rounds=args.rounds
+            decision, options, user_context, generator, rounds=args.rounds, max_tokens=args.max_tokens
         )
         report = build_report(
             decision, options, user_context, args.rounds, transcript, __version__

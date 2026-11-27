@@ -10,7 +10,7 @@ class Debate:
         self.decision = decision
         self.transcript: list[str] = []
 
-    def run(self, rounds: int = 2) -> list[str]:
+    def run(self, rounds: int = 2, max_tokens: int = 600) -> list[str]:
         """Run the debate and return its transcript."""
         if rounds < 1:
             raise ValueError("Debate needs at least 1 round.")
@@ -22,7 +22,11 @@ class Debate:
         for round_number in range(1, rounds + 1):
             for persona in self.personas:
                 prompt = self._build_prompt(persona, round_number)
-                reply = self.client.generate(system_prompt=persona.system_prompt, user_prompt=prompt).strip()
+                reply = self.client.generate(
+                    system_prompt=persona.system_prompt,
+                    user_prompt=prompt,
+                    max_tokens=max_tokens,
+                ).strip()
                 if not reply:
                     raise ValueError(f"{persona.label} returned an empty response.")
                 line = f"{persona.label}: {reply}"
