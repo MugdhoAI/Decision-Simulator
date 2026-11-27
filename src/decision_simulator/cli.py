@@ -14,6 +14,8 @@ from decision_simulator.persona import build_personas
 from decision_simulator.report import build_report, write_report
 from decision_simulator.validation import validate_decision, validate_options
 
+MAX_ROUNDS = 10
+
 
 def prompt(text: str) -> str:
     return input(f"{text}\n> ").strip()
@@ -64,7 +66,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--decision", help="Decision to stress-test.")
     parser.add_argument("--option", action="append", dest="options", help="Decision option. Repeat for each option.")
     parser.add_argument("--context", default="", help="Background, values, and constraints.")
-    parser.add_argument("--rounds", type=int, default=2, help="Number of debate rounds (default: 2).")
+    parser.add_argument("--rounds", type=int, default=2, help="Number of debate rounds (default: 2, max: 10).")
     parser.add_argument("--model", default=None, help="Model to use, overrides DECISION_SIMULATOR_MODEL.")
     parser.add_argument("--max-tokens", type=int, default=600, help="Max tokens per reply (default: 600).")
     parser.add_argument("--json", action="store_true", help="Print the completed report as JSON.")
@@ -78,6 +80,8 @@ def main(argv: list[str] | None = None, client: TextGenerator | None = None) -> 
 
     if args.max_tokens < 1:
         parser.error("--max-tokens must be at least 1.")
+    if args.rounds < 1 or args.rounds > MAX_ROUNDS:
+        parser.error(f"--rounds must be between 1 and {MAX_ROUNDS}.")
 
     try:
         if args.decision is None and args.options is None:
@@ -88,9 +92,6 @@ def main(argv: list[str] | None = None, client: TextGenerator | None = None) -> 
             decision = validate_decision(args.decision)
             options = validate_options(args.options)
             user_context = args.context.strip()
-
-        if args.rounds < 1:
-            parser.error("--rounds must be at least 1.")
 
         generator = client or ClaudeClient(model=args.model)
         transcript = run_simulation(
