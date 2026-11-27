@@ -64,6 +64,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--option", action="append", dest="options", help="Decision option. Repeat for each option.")
     parser.add_argument("--context", default="", help="Background, values, and constraints.")
     parser.add_argument("--rounds", type=int, default=2, help="Number of debate rounds (default: 2).")
+    parser.add_argument("--model", default=None, help="Model to use, overrides DECISION_SIMULATOR_MODEL.")
     parser.add_argument("--json", action="store_true", help="Print the completed report as JSON.")
     parser.add_argument("--output", type=str, help="Write the completed report to a local JSON file.")
     return parser
@@ -86,7 +87,7 @@ def main(argv: list[str] | None = None, client: TextGenerator | None = None) -> 
         if args.rounds < 1:
             parser.error("--rounds must be at least 1.")
 
-        generator = client or ClaudeClient()
+        generator = client or ClaudeClient(model=args.model)
         transcript = run_simulation(
             decision, options, user_context, generator, rounds=args.rounds
         )
