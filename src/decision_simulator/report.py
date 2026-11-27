@@ -26,6 +26,24 @@ class DebateReport:
     def to_json(self) -> str:
         return json.dumps(self.to_dict(), indent=2, ensure_ascii=False) + "\n"
 
+    def to_markdown(self) -> str:
+        """Render the report as a readable Markdown document."""
+        lines = [
+            f"# Decision: {self.decision}",
+            "",
+            f"- Options: {', '.join(self.options)}",
+            f"- Context: {self.user_context or 'none given'}",
+            f"- Rounds: {self.rounds}",
+            f"- Created: {self.created_at}",
+            f"- Version: {self.version}",
+            "",
+            "## Debate",
+            "",
+        ]
+        lines.extend(line for line in self.transcript)
+        lines.append("")
+        return "\n".join(lines)
+
 
 def build_report(
     decision: str,
@@ -46,9 +64,8 @@ def build_report(
     )
 
 
-def write_report(report: DebateReport, path: str | Path) -> Path:
-    """Atomically write a UTF-8 JSON report to a local path."""
-    destination = Path(path)
+def _atomic_write(destination: Path, text: str) -> Path:
+    """Write text to a path atomically, leaving no partial file behind."""
     destination.parent.mkdir(parents=True, exist_ok=True)
 
     fd, temp_name = tempfile.mkstemp(
@@ -59,7 +76,7 @@ def write_report(report: DebateReport, path: str | Path) -> Path:
     )
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            handle.write(report.to_json())
+            handle.write(text)
             handle.flush()
             os.fsync(handle.fileno())
         os.replace(temp_name, destination)
@@ -70,3 +87,13 @@ def write_report(report: DebateReport, path: str | Path) -> Path:
             pass
         raise
     return destination
+
+
+def write_report(report: DebateReport, path: str | Path) -> Path:
+    """Atomically write a UTF-8 JSON report to a local path."""
+    return _atomic_write(Path(path), report.to_json())
+
+
+def write_markdown_report(report: DebateReport, path: str | Path) -> Path:
+    """Atomically write a UTF-8 Markdown report to a local path."""
+    return _atomic_write(Path(path), report.to_markdown())

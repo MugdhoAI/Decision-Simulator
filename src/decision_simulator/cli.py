@@ -11,7 +11,7 @@ from decision_simulator.client import ClaudeClient
 from decision_simulator.debate import Debate
 from decision_simulator.interfaces import TextGenerator
 from decision_simulator.persona import build_personas
-from decision_simulator.report import build_report, write_report
+from decision_simulator.report import build_report, write_markdown_report, write_report
 from decision_simulator.validation import validate_decision, validate_options
 
 MAX_ROUNDS = 10
@@ -70,7 +70,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--model", default=None, help="Model to use, overrides DECISION_SIMULATOR_MODEL.")
     parser.add_argument("--max-tokens", type=int, default=600, help="Max tokens per reply (default: 600).")
     parser.add_argument("--json", action="store_true", help="Print the completed report as JSON.")
-    parser.add_argument("--output", type=str, help="Write the completed report to a local JSON file.")
+    parser.add_argument("--output", type=str, help="Write the completed report to a local file (.json or .md).")
     return parser
 
 
@@ -102,7 +102,10 @@ def main(argv: list[str] | None = None, client: TextGenerator | None = None) -> 
         )
 
         if args.output:
-            write_report(report, args.output)
+            if args.output.lower().endswith(".md"):
+                write_markdown_report(report, args.output)
+            else:
+                write_report(report, args.output)
         if args.json:
             print(report.to_json(), end="")
         else:
