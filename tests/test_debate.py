@@ -17,7 +17,7 @@ class FakeClaudeClient:
         self.calls = []
 
     def generate(self, system_prompt: str, user_prompt: str, max_tokens: int = 600) -> str:
-        self.calls.append((system_prompt, user_prompt))
+        self.calls.append((system_prompt, user_prompt, max_tokens))
         return f"reply #{len(self.calls)}"
 
 
@@ -56,6 +56,27 @@ def test_round_two_prompt_includes_transcript_so_far():
     third_call_user_prompt = client.calls[2][1]
     assert "reply #1" in third_call_user_prompt
     assert "reply #2" in third_call_user_prompt
+
+
+def test_debate_passes_max_tokens_to_client():
+    personas = build_personas(decision="D", options=["A", "B"], user_context="")
+    client = FakeClaudeClient()
+    debate = Debate(client=client, personas=personas, decision="D")
+
+    debate.run(rounds=1, max_tokens=250)
+
+    assert len(client.calls) == 2
+    assert all(call[2] == 250 for call in client.calls)
+
+
+def test_debate_defaults_to_600_max_tokens():
+    personas = build_personas(decision="D", options=["A", "B"], user_context="")
+    client = FakeClaudeClient()
+    debate = Debate(client=client, personas=personas, decision="D")
+
+    debate.run(rounds=1)
+
+    assert all(call[2] == 600 for call in client.calls)
 
 
 def test_transcript_lines_are_labelled_by_persona():

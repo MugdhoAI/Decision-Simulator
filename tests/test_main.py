@@ -7,9 +7,11 @@ class FakeClient:
     def __init__(self, reply="ok"):
         self.reply = reply
         self.calls = []
+        self.max_tokens_seen = []
 
     def generate(self, system_prompt: str, user_prompt: str, *, max_tokens: int = 600) -> str:
         self.calls.append((system_prompt, user_prompt))
+        self.max_tokens_seen.append(max_tokens)
         return self.reply
 
 
@@ -18,6 +20,12 @@ def test_run_simulation_isolated_and_deterministic():
     result = run_simulation("D", ["A", "B"], "context", client, rounds=1)
     assert result == ["Future You: A: ok", "Future You: B: ok"]
     assert len(client.calls) == 2
+
+
+def test_run_simulation_passes_max_tokens_through():
+    client = FakeClient()
+    run_simulation("D", ["A", "B"], "context", client, rounds=1, max_tokens=250)
+    assert client.max_tokens_seen == [250, 250]
 
 
 def test_run_simulation_rejects_invalid_options():

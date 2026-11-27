@@ -15,6 +15,73 @@ def test_parser_defaults_to_interactive_mode():
     assert args.decision is None
     assert args.options is None
     assert args.rounds == 2
+    assert args.model is None
+    assert args.max_tokens == 600
+
+
+def test_parser_accepts_model_and_max_tokens():
+    args = build_parser().parse_args(
+        ["--decision", "D", "--option", "A", "--option", "B",
+         "--model", "claude-opus-4-5", "--max-tokens", "300"]
+    )
+    assert args.model == "claude-opus-4-5"
+    assert args.max_tokens == 300
+
+
+def test_main_passes_model_to_client(monkeypatch):
+    from decision_simulator.cli import main
+
+    seen = {}
+
+    class StubClient:
+        def __init__(self, model=None):
+            seen["model"] = model
+
+        def generate(self, system_prompt, user_prompt, *, max_tokens=600):
+            return "test response"
+
+    monkeypatch.setattr("decision_simulator.cli.ClaudeClient", StubClient)
+    assert main(
+        ["--decision", "A or B", "--option", "A", "--option", "B",
+         "--rounds", "1", "--model", "claude-opus-4-5"],
+    ) == 0
+    assert seen["model"] == "claude-opus-4-5"
+
+
+def test_main_passes_max_tokens_to_client():
+    from decision_simulator.cli import main
+
+    class FakeClient:
+        def __init__(self):
+            self.seen = []
+
+        def generate(self, system_prompt, user_prompt, *, max_tokens=600):
+            self.seen.append(max_tokens)
+            return "test response"
+
+    client = FakeClient()
+    assert main(
+        ["--decision", "A or B", "--option", "A", "--option", "B",
+         "--rounds", "1", "--max-tokens", "300"],
+        client=client,
+    ) == 0
+    assert client.seen == [300, 300]
+
+
+def test_main_rejects_max_tokens_below_one():
+    from decision_simulator.cli import main
+
+    class FakeClient:
+        def generate(self, system_prompt, user_prompt, *, max_tokens=600):
+            return "test response"
+
+    import pytest
+
+    with pytest.raises(SystemExit):
+        main(
+            ["--decision", "A or B", "--option", "A", "--option", "B", "--max-tokens", "0"],
+            client=FakeClient(),
+        )
 
 
 def test_cli_noninteractive_mode_runs_without_api():
@@ -28,6 +95,53 @@ def test_cli_noninteractive_mode_runs_without_api():
         ["--decision", "A or B", "--option", "A", "--option", "B", "--rounds", "1"],
         client=FakeClient(),
     ) == 0
+
+
+def test_cli_rejects_rounds_below_one_before_prompting(monkeypatch):
+    # Regression test: an invalid --rounds used to be checked only after
+    # the interactive prompts had already run, so the user answered
+    # every question before learning the run would not start.
+    from decision_simulator.cli import main
+
+    import pytest
+
+    def must_not_prompt(prompt_text=""):
+        raise AssertionError("should not prompt when --rounds is invalid")
+
+    monkeypatch.setattr("builtins.input", must_not_prompt)
+    with pytest.raises(SystemExit):
+        main(["--rounds", "0"])
+
+
+def test_cli_rejects_rounds_above_ten_before_prompting(monkeypatch):
+    from decision_simulator.cli import main
+
+    import pytest
+
+    def must_not_prompt(prompt_text=""):
+        raise AssertionError("should not prompt when --rounds is invalid")
+
+    monkeypatch.setattr("builtins.input", must_not_prompt)
+    with pytest.raises(SystemExit):
+        main(["--rounds", "11"])
+
+
+def test_cli_writes_markdown_report_for_md_output(tmp_path):
+    from decision_simulator.cli import main
+
+    class FakeClient:
+        def generate(self, system_prompt, user_prompt, *, max_tokens=600):
+            return "test response"
+
+    output = tmp_path / "reports" / "debate.md"
+    assert main(
+        ["--decision", "A or B", "--option", "A", "--option", "B",
+         "--rounds", "1", "--output", str(output)],
+        client=FakeClient(),
+    ) == 0
+    text = output.read_text(encoding="utf-8")
+    assert "# Decision: A or B" in text
+    assert "Future You: A: test response" in text
 
 
 def test_cli_interactive_eof_cancels_cleanly(monkeypatch):
