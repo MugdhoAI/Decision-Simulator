@@ -1,6 +1,38 @@
 import json
 
-from decision_simulator.report import build_report, write_report
+from decision_simulator.report import build_report, write_markdown_report, write_report
+
+
+def test_report_renders_markdown():
+    report = build_report("D", ["A", "B"], "context", 2, ["A: yes", "B: no"], "0.9.0")
+    text = report.to_markdown()
+    assert "# Decision: D" in text
+    assert "- Options: A, B" in text
+    assert "- Context: context" in text
+    assert "- Rounds: 2" in text
+    assert "- Version: 0.9.0" in text
+    assert "A: yes" in text
+    assert "B: no" in text
+
+
+def test_report_markdown_notes_missing_context():
+    report = build_report("D", ["A", "B"], "", 1, [], "0.9.0")
+    assert "- Context: none given" in report.to_markdown()
+
+
+def test_write_markdown_report_creates_parent_and_file(tmp_path):
+    report = build_report("D", ["A", "B"], "", 1, ["A: yes"], "0.9.0")
+    path = write_markdown_report(report, tmp_path / "reports" / "debate.md")
+    assert path.exists()
+    assert "# Decision: D" in path.read_text(encoding="utf-8")
+
+
+def test_write_markdown_report_replaces_existing_file(tmp_path):
+    report = build_report("new", ["A", "B"], "", 1, [], "0.9.0")
+    path = tmp_path / "debate.md"
+    path.write_text("old", encoding="utf-8")
+    write_markdown_report(report, path)
+    assert "# Decision: new" in path.read_text(encoding="utf-8")
 
 
 def test_report_is_json_serializable(tmp_path):
