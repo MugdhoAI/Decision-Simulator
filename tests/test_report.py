@@ -57,3 +57,10 @@ def test_write_report_replaces_existing_file(tmp_path):
     path.write_text("old", encoding="utf-8")
     write_report(report, path)
     assert json.loads(path.read_text(encoding="utf-8"))["decision"] == "new"
+
+
+def test_report_markdown_separates_transcript_lines():
+    # Without a blank line between entries, Markdown renders the
+    # transcript as one run-on paragraph instead of distinct turns.
+    report = build_report("D", ["A", "B"], "", 1, ["A: yes", "B: no"], "0.9.0")
+    assert "A: yes\n\nB: no" in report.to_markdown()

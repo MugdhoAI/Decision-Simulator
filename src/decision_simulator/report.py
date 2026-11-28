@@ -40,7 +40,10 @@ class DebateReport:
             "## Debate",
             "",
         ]
-        lines.extend(line for line in self.transcript)
+        for index, line in enumerate(self.transcript):
+            if index:
+                lines.append("")
+            lines.append(line)
         lines.append("")
         return "\n".join(lines)
 
