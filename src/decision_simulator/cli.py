@@ -82,6 +82,8 @@ def main(argv: list[str] | None = None, client: TextGenerator | None = None) -> 
         parser.error("--max-tokens must be at least 1.")
     if args.rounds < 1 or args.rounds > MAX_ROUNDS:
         parser.error(f"--rounds must be between 1 and {MAX_ROUNDS}.")
+    if args.output and not args.output.lower().endswith((".json", ".md")):
+        parser.error("--output must end in .json or .md.")
 
     try:
         if args.decision is None and args.options is None:

@@ -175,3 +175,28 @@ def test_cli_failing_client_exits_cleanly(capsys):
     assert result == 1
     captured = capsys.readouterr()
     assert "Error: Anthropic returned no text content." in captured.err
+
+
+def test_cli_rejects_output_with_unknown_extension():
+    # Regression test: --output report.txt used to run the whole
+    # simulation and then quietly write JSON into a .txt file.
+    from decision_simulator.cli import main
+
+    import pytest
+
+    class FakeClient:
+        def __init__(self):
+            self.calls = 0
+
+        def generate(self, system_prompt, user_prompt, *, max_tokens=600):
+            self.calls += 1
+            return "test response"
+
+    client = FakeClient()
+    with pytest.raises(SystemExit):
+        main(
+            ["--decision", "A or B", "--option", "A", "--option", "B",
+             "--rounds", "1", "--output", "report.txt"],
+            client=client,
+        )
+    assert client.calls == 0
