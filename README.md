@@ -44,7 +44,23 @@ Save a report locally:
 decision-simulator --decision "Study or work" --option "Study" --option "Work" --output reports/debate.json
 ```
 
+Use a `.md` output path for a readable Markdown report instead of JSON:
+
+```bash
+decision-simulator --decision "Study or work" --option "Study" --option "Work" --output reports/debate.md
+```
+
 Reports contain the decision, options, context, round count, transcript, creation time, and application version.
+
+## Options
+
+```bash
+decision-simulator --decision "Study or work" --option "Study" --option "Work" --rounds 3 --model claude-opus-4-5 --max-tokens 900
+```
+
+- `--rounds`: number of debate rounds, 1 to 10 (default: 2). Rounds are validated before any prompting, so a bad value fails fast instead of after the interactive questions.
+- `--model`: model to use for this run, overrides the `DECISION_SIMULATOR_MODEL` environment variable.
+- `--max-tokens`: max tokens per reply (default: 600).
 
 ## How it works
 
