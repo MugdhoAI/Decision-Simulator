@@ -23,3 +23,8 @@ def validate_options(options: list[str]) -> list[str]:
     if len({option.casefold() for option in cleaned}) != len(cleaned):
         raise ValueError("Options must be distinct.")
     return cleaned
+
+
+def clean_context(context: str) -> str:
+    """Collapse pasted context to one clean line, empty stays empty."""
+    return _clean(context)

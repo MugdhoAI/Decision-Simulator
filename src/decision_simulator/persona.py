@@ -1,6 +1,6 @@
 from __future__ import annotations
 from dataclasses import dataclass, field
-from decision_simulator.validation import validate_decision, validate_options
+from decision_simulator.validation import clean_context, validate_decision, validate_options
 
 @dataclass
 class Persona:
@@ -14,7 +14,7 @@ def build_personas(decision: str, options: list[str], user_context: str) -> list
     """Create one grounded future-self persona for each decision option."""
     decision = validate_decision(decision)
     options = validate_options(options)
-    context = " ".join(user_context.split()) or "none given"
+    context = clean_context(user_context) or "none given"
     personas: list[Persona] = []
     for option in options:
         label = f"Future You: {option}"
