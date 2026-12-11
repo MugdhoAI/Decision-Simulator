@@ -88,3 +88,27 @@ def test_transcript_lines_are_labelled_by_persona():
 
     assert transcript[0].startswith("Future You: Path A:")
     assert transcript[1].startswith("Future You: Path B:")
+
+
+def test_debate_rejects_max_tokens_below_one_without_calling():
+    personas = build_personas(decision="D", options=["A", "B"], user_context="")
+    client = FakeClaudeClient()
+    debate = Debate(client=client, personas=personas, decision="D")
+    with pytest.raises(ValueError, match="max_tokens"):
+        debate.run(rounds=1, max_tokens=0)
+    assert client.calls == []
+
+
+def test_debate_rejects_empty_persona_list():
+    debate = Debate(client=FakeClaudeClient(), personas=[], decision="D")
+    with pytest.raises(ValueError, match="at least one persona"):
+        debate.run(rounds=1)
+
+
+def test_debate_rerun_clears_transcript_and_history():
+    personas = build_personas(decision="D", options=["A", "B"], user_context="")
+    debate = Debate(client=FakeClaudeClient(), personas=personas, decision="D")
+    debate.run(rounds=2)
+    transcript = debate.run(rounds=1)
+    assert len(transcript) == 2
+    assert all(len(persona.history) == 1 for persona in personas)
