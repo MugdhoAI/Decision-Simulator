@@ -23,13 +23,11 @@ def prompt(text: str) -> str:
 
 
 def collect_inputs() -> tuple[str, list[str], str]:
-    decision = prompt("What decision are you wrestling with?")
-    if not decision:
-        raise ValueError("Decision cannot be empty.")
+    decision = validate_decision(prompt("What decision are you wrestling with?"))
     options: list[str] = []
     print("\nList the choices you're weighing (at least 2). Type 'done' when finished.")
     while True:
-        option = prompt(f"Option {len(options) + 1} (or 'done')")
+        option = clean_context(prompt(f"Option {len(options) + 1} (or 'done')"))
         if option.lower() == "done":
             if len(options) >= 2:
                 break
@@ -42,7 +40,7 @@ def collect_inputs() -> tuple[str, list[str], str]:
             print("Options must be distinct.")
             continue
         options.append(option)
-    user_context = prompt("\nAny context that matters (values, constraints, what you care about)?")
+    user_context = clean_context(prompt("\nAny context that matters (values, constraints, what you care about)?"))
     return decision, options, user_context
 
 
