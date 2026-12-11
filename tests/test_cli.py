@@ -200,3 +200,44 @@ def test_cli_rejects_output_with_unknown_extension():
             client=client,
         )
     assert client.calls == 0
+
+
+def test_parser_defaults_timeout_to_30_seconds():
+    args = build_parser().parse_args([])
+    assert args.timeout == 30.0
+
+
+def test_main_passes_timeout_to_client(monkeypatch):
+    from decision_simulator.cli import main
+
+    seen = {}
+
+    class StubClient:
+        def __init__(self, model=None, timeout=30.0):
+            seen["timeout"] = timeout
+
+        def generate(self, system_prompt, user_prompt, *, max_tokens=600):
+            return "test response"
+
+    monkeypatch.setattr("decision_simulator.cli.ClaudeClient", StubClient)
+    assert main(
+        ["--decision", "A or B", "--option", "A", "--option", "B",
+         "--rounds", "1", "--timeout", "12.5"],
+    ) == 0
+    assert seen["timeout"] == 12.5
+
+
+def test_main_rejects_non_positive_timeout():
+    from decision_simulator.cli import main
+
+    import pytest
+
+    class FakeClient:
+        def generate(self, system_prompt, user_prompt, *, max_tokens=600):
+            return "test response"
+
+    with pytest.raises(SystemExit):
+        main(
+            ["--decision", "A or B", "--option", "A", "--option", "B", "--timeout", "0"],
+            client=FakeClient(),
+        )
