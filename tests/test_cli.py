@@ -270,3 +270,42 @@ def test_main_rejects_negative_retries():
     with pytest.raises(SystemExit):
         main(["--decision", "A or B", "--option", "A", "--option", "B",
               "--retries", "-1"], client=FakeClient())
+
+
+def test_main_reads_context_from_file(tmp_path, capsys):
+    from decision_simulator.cli import main
+    seen = {}
+    class FakeClient:
+        def generate(self, system_prompt, user_prompt, *, max_tokens=600):
+            seen["system"] = system_prompt
+            return "test response"
+    context_file = tmp_path / "context.txt"
+    context_file.write_text("  I value\n family  ", encoding="utf-8")
+    assert main(["--decision", "A or B", "--option", "A", "--option", "B",
+                 "--rounds", "1", "--context-file", str(context_file)],
+                client=FakeClient()) == 0
+    assert "decision: I value family" in seen["system"]
+
+
+def test_main_rejects_context_and_context_file_together(tmp_path):
+    from decision_simulator.cli import main
+    import pytest
+    class FakeClient:
+        def generate(self, system_prompt, user_prompt, *, max_tokens=600):
+            return "test response"
+    with pytest.raises(SystemExit):
+        main(["--decision", "A or B", "--option", "A", "--option", "B",
+              "--context", "inline", "--context-file", str(tmp_path / "c.txt")],
+             client=FakeClient())
+
+
+def test_main_missing_context_file_exits_cleanly(tmp_path, capsys):
+    from decision_simulator.cli import main
+    class FakeClient:
+        def generate(self, system_prompt, user_prompt, *, max_tokens=600):
+            return "test response"
+    result = main(["--decision", "A or B", "--option", "A", "--option", "B",
+                   "--context-file", str(tmp_path / "missing.txt")],
+                  client=FakeClient())
+    assert result == 1
+    assert "Error:" in capsys.readouterr().err
