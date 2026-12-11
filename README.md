@@ -55,12 +55,15 @@ Reports contain the decision, options, context, round count, transcript, creatio
 ## Options
 
 ```bash
-decision-simulator --decision "Study or work" --option "Study" --option "Work" --rounds 3 --model claude-opus-4-5 --max-tokens 900
+decision-simulator --decision "Study or work" --option "Study" --option "Work" --rounds 3 --model claude-opus-4-5 --max-tokens 900 --timeout 60
 ```
 
 - `--rounds`: number of debate rounds, 1 to 10 (default: 2). Rounds are validated before any prompting, so a bad value fails fast instead of after the interactive questions.
 - `--model`: model to use for this run, overrides the `DECISION_SIMULATOR_MODEL` environment variable.
 - `--max-tokens`: max tokens per reply (default: 600).
+- `--timeout`: seconds to wait for each model reply (default: 30). Must be positive.
+
+Repeated whitespace in the decision, options, and context is collapsed before the debate starts, so pasted text with stray line breaks reads cleanly in prompts and reports.
 
 ## How it works
 
