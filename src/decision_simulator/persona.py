@@ -14,7 +14,7 @@ def build_personas(decision: str, options: list[str], user_context: str) -> list
     """Create one grounded future-self persona for each decision option."""
     decision = validate_decision(decision)
     options = validate_options(options)
-    context = user_context.strip()
+    context = " ".join(user_context.split()) or "none given"
     personas: list[Persona] = []
     for option in options:
         label = f"Future You: {option}"
