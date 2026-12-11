@@ -54,3 +54,46 @@ def test_connection_errors_are_retried():
     ]
     assert client.generate("system", "user") == "recovered"
     assert client._client.messages.create.call_count == 2
+
+
+def test_generate_drops_blank_text_blocks():
+    client = make_client()
+    blocks = []
+    for text in ["  ", " first ", "", "second"]:
+        block = MagicMock(); block.type = "text"; block.text = text; blocks.append(block)
+    client._client.messages.create.return_value = MagicMock(content=blocks)
+    assert client.generate("system", "user") == "first\nsecond"
+
+
+def test_generate_rejects_all_blank_text_blocks():
+    client = make_client()
+    block = MagicMock(); block.type = "text"; block.text = "   "
+    client._client.messages.create.return_value = MagicMock(content=[block])
+    with pytest.raises(RuntimeError, match="no text"):
+        client.generate("system", "user")
+
+
+def test_retries_exhausted_reraises_connection_error():
+    client = make_client()
+    client.max_retries = 1
+    client.backoff_seconds = 0
+    client._client.messages.create.side_effect = anthropic.APIConnectionError(request=MagicMock())
+    with pytest.raises(anthropic.APIConnectionError):
+        client.generate("system", "user")
+    assert client._client.messages.create.call_count == 2
+
+
+def test_client_rejects_invalid_settings():
+    with patch("decision_simulator.client.anthropic.Anthropic"):
+        with pytest.raises(ValueError, match="timeout"):
+            ClaudeClient(api_key="test-key", timeout=0)
+        with pytest.raises(ValueError, match="max_retries"):
+            ClaudeClient(api_key="test-key", max_retries=-1)
+        with pytest.raises(ValueError, match="backoff"):
+            ClaudeClient(api_key="test-key", backoff_seconds=-1)
+
+
+def test_client_requires_an_api_key(monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    with pytest.raises(ValueError, match="No Anthropic API key"):
+        ClaudeClient()
