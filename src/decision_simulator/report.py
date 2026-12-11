@@ -56,12 +56,15 @@ class DebateReport:
             *[f"  - {option}" for option in self.options],
             f"- Context: {self.user_context or 'none given'}",
             f"- Rounds: {self.rounds}",
+            f"- Turns: {len(self.transcript)}",
             f"- Created: {self.created_at}",
             f"- Version: {self.version}",
             "",
             "## Debate",
             "",
         ]
+        if not self.transcript:
+            lines.append("No debate turns were recorded.")
         for index, line in enumerate(self.transcript):
             if index:
                 lines.append("")
