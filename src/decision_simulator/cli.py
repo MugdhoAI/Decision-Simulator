@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from pathlib import Path
 
 import anthropic
 
@@ -12,7 +13,7 @@ from decision_simulator.debate import Debate
 from decision_simulator.interfaces import TextGenerator
 from decision_simulator.persona import build_personas
 from decision_simulator.report import build_report, write_markdown_report, write_report
-from decision_simulator.validation import validate_decision, validate_options
+from decision_simulator.validation import clean_context, validate_decision, validate_options
 
 MAX_ROUNDS = 10
 
@@ -66,6 +67,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--decision", help="Decision to stress-test.")
     parser.add_argument("--option", action="append", dest="options", help="Decision option. Repeat for each option.")
     parser.add_argument("--context", default="", help="Background, values, and constraints.")
+    parser.add_argument("--context-file", default=None, help="Read background context from a UTF-8 text file.")
     parser.add_argument("--rounds", type=int, default=2, help="Number of debate rounds (default: 2, max: 10).")
     parser.add_argument("--model", default=None, help="Model to use, overrides DECISION_SIMULATOR_MODEL.")
     parser.add_argument("--max-tokens", type=int, default=600, help="Max tokens per reply (default: 600).")
@@ -88,6 +90,8 @@ def main(argv: list[str] | None = None, client: TextGenerator | None = None) -> 
         parser.error("--retries cannot be negative.")
     if args.rounds < 1 or args.rounds > MAX_ROUNDS:
         parser.error(f"--rounds must be between 1 and {MAX_ROUNDS}.")
+    if args.context and args.context_file:
+        parser.error("--context and --context-file cannot be used together.")
     if args.output and not args.output.lower().endswith((".json", ".md")):
         parser.error("--output must end in .json or .md.")
 
@@ -101,6 +105,10 @@ def main(argv: list[str] | None = None, client: TextGenerator | None = None) -> 
             options = validate_options(args.options)
             user_context = args.context.strip()
 
+        if args.context_file:
+            user_context = clean_context(
+                Path(args.context_file).read_text(encoding="utf-8")
+            )
         generator = client or ClaudeClient(model=args.model, timeout=args.timeout, max_retries=args.retries)
         transcript = run_simulation(
             decision, options, user_context, generator, rounds=args.rounds, max_tokens=args.max_tokens
