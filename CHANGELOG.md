@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.11.0
+
+- Add `--retries` and `--context-file` options.
+- Cap a debate at eight options and collapse whitespace in interactive answers.
+- Load a saved report back with `DebateReport.from_json`.
+- Drop blank text blocks from model replies, show turn counts in Markdown reports, and note empty transcripts.
+- Tell each persona which other choices were on the table.
+- Add SECURITY.md.
+
 ## 0.10.0
 
 - Add a `--timeout` option to control how long each model reply may take.

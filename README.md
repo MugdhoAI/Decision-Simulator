@@ -62,6 +62,10 @@ decision-simulator --decision "Study or work" --option "Study" --option "Work" -
 - `--model`: model to use for this run, overrides the `DECISION_SIMULATOR_MODEL` environment variable.
 - `--max-tokens`: max tokens per reply (default: 600).
 - `--timeout`: seconds to wait for each model reply (default: 30). Must be positive.
+- `--retries`: retries for transient model errors such as connection failures and rate limits (default: 2). Cannot be negative.
+- `--context-file`: read background context from a UTF-8 text file instead of `--context`. The two cannot be combined.
+
+A debate takes 2 to 8 options. Each persona is told which other choices were on the table, and Markdown reports include the turn count.
 
 Repeated whitespace in the decision, options, and context is collapsed before the debate starts, so pasted text with stray line breaks reads cleanly in prompts and reports.
 
