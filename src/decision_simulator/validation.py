@@ -1,13 +1,17 @@
 from __future__ import annotations
 
+def _clean(value: str) -> str:
+    return " ".join(value.split())
+
+
 def validate_decision(decision: str) -> str:
-    value = decision.strip()
+    value = _clean(decision)
     if not value:
         raise ValueError("Decision cannot be empty.")
     return value
 
 def validate_options(options: list[str]) -> list[str]:
-    cleaned = [option.strip() for option in options]
+    cleaned = [_clean(option) for option in options]
     if len(cleaned) < 2:
         raise ValueError("Need at least two options to stage a debate.")
     if any(not option for option in cleaned):
