@@ -45,3 +45,13 @@ def test_persona_prompt_notes_missing_context():
 def test_persona_prompt_collapses_context_whitespace():
     personas = build_personas(decision="Move or stay", options=["Move", "Stay"], user_context="  I  value\n family  ")
     assert all("decision: I value family" in p.system_prompt for p in personas)
+
+
+def test_persona_prompt_names_the_alternatives():
+    personas = build_personas(
+        decision="Move, stay, or wait",
+        options=["Moved abroad", "Stayed home", "Waited a year"],
+        user_context="",
+    )
+    assert "other choices on the table were: Stayed home, Waited a year" in personas[0].system_prompt
+    assert "other choices on the table were: Moved abroad, Waited a year" in personas[1].system_prompt
