@@ -241,3 +241,32 @@ def test_main_rejects_non_positive_timeout():
             ["--decision", "A or B", "--option", "A", "--option", "B", "--timeout", "0"],
             client=FakeClient(),
         )
+
+
+def test_parser_defaults_retries_to_two():
+    assert build_parser().parse_args([]).retries == 2
+
+
+def test_main_passes_retries_to_client(monkeypatch):
+    from decision_simulator.cli import main
+    seen = {}
+    class StubClient:
+        def __init__(self, model=None, timeout=30.0, max_retries=2):
+            seen["retries"] = max_retries
+        def generate(self, system_prompt, user_prompt, *, max_tokens=600):
+            return "test response"
+    monkeypatch.setattr("decision_simulator.cli.ClaudeClient", StubClient)
+    assert main(["--decision", "A or B", "--option", "A", "--option", "B",
+                 "--rounds", "1", "--retries", "5"]) == 0
+    assert seen["retries"] == 5
+
+
+def test_main_rejects_negative_retries():
+    from decision_simulator.cli import main
+    import pytest
+    class FakeClient:
+        def generate(self, system_prompt, user_prompt, *, max_tokens=600):
+            return "test response"
+    with pytest.raises(SystemExit):
+        main(["--decision", "A or B", "--option", "A", "--option", "B",
+              "--retries", "-1"], client=FakeClient())
