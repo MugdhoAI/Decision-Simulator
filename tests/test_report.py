@@ -88,3 +88,15 @@ def test_report_from_dict_names_missing_fields():
         DebateReport.from_dict({"decision": "D", "options": ["A", "B"],
                                 "user_context": "", "transcript": [],
                                 "created_at": "now", "version": "0.10.0"})
+
+
+def test_report_markdown_counts_turns():
+    report = build_report("D", ["A", "B"], "", 1, ["A: yes", "B: no"], "0.10.0")
+    assert "- Turns: 2" in report.to_markdown()
+
+
+def test_report_markdown_notes_empty_transcript():
+    report = build_report("D", ["A", "B"], "", 1, [], "0.10.0")
+    text = report.to_markdown()
+    assert "- Turns: 0" in text
+    assert "No debate turns were recorded." in text
