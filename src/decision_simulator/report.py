@@ -23,6 +23,27 @@ class DebateReport:
     def to_dict(self) -> dict[str, object]:
         return asdict(self)
 
+    @classmethod
+    def from_dict(cls, data: dict[str, object]) -> "DebateReport":
+        fields = {"decision", "options", "user_context", "rounds",
+                  "transcript", "created_at", "version"}
+        missing = fields - data.keys()
+        if missing:
+            raise ValueError(f"Report is missing fields: {', '.join(sorted(missing))}.")
+        return cls(
+            decision=str(data["decision"]),
+            options=[str(option) for option in data["options"]],  # type: ignore[union-attr]
+            user_context=str(data["user_context"]),
+            rounds=int(data["rounds"]),  # type: ignore[arg-type]
+            transcript=[str(line) for line in data["transcript"]],  # type: ignore[union-attr]
+            created_at=str(data["created_at"]),
+            version=str(data["version"]),
+        )
+
+    @classmethod
+    def from_json(cls, text: str) -> "DebateReport":
+        return cls.from_dict(json.loads(text))
+
     def to_json(self) -> str:
         return json.dumps(self.to_dict(), indent=2, ensure_ascii=False) + "\n"
 
