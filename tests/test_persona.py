@@ -35,3 +35,13 @@ def test_build_personas_requires_at_least_two_options():
 def test_persona_history_starts_empty():
     personas = build_personas(decision="Decision", options=["A", "B"], user_context="context")
     assert all(persona.history == [] for persona in personas)
+
+
+def test_persona_prompt_notes_missing_context():
+    personas = build_personas(decision="Move or stay", options=["Move", "Stay"], user_context="   ")
+    assert all("Background on the user making this decision: none given" in p.system_prompt for p in personas)
+
+
+def test_persona_prompt_collapses_context_whitespace():
+    personas = build_personas(decision="Move or stay", options=["Move", "Stay"], user_context="  I  value\n family  ")
+    assert all("decision: I value family" in p.system_prompt for p in personas)
