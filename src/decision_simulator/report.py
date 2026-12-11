@@ -31,7 +31,8 @@ class DebateReport:
         lines = [
             f"# Decision: {self.decision}",
             "",
-            f"- Options: {', '.join(self.options)}",
+            "- Options:",
+            *[f"  - {option}" for option in self.options],
             f"- Context: {self.user_context or 'none given'}",
             f"- Rounds: {self.rounds}",
             f"- Created: {self.created_at}",

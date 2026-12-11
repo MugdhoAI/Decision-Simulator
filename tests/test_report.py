@@ -7,7 +7,7 @@ def test_report_renders_markdown():
     report = build_report("D", ["A", "B"], "context", 2, ["A: yes", "B: no"], "0.9.0")
     text = report.to_markdown()
     assert "# Decision: D" in text
-    assert "- Options: A, B" in text
+    assert "- Options:\n  - A\n  - B" in text
     assert "- Context: context" in text
     assert "- Rounds: 2" in text
     assert "- Version: 0.9.0" in text
@@ -64,3 +64,12 @@ def test_report_markdown_separates_transcript_lines():
     # transcript as one run-on paragraph instead of distinct turns.
     report = build_report("D", ["A", "B"], "", 1, ["A: yes", "B: no"], "0.9.0")
     assert "A: yes\n\nB: no" in report.to_markdown()
+
+
+def test_report_markdown_lists_options_with_commas():
+    # A comma joined line would read as extra options when an option
+    # itself contains a comma, so each option gets its own bullet.
+    report = build_report("D", ["Stay, then apply", "Leave now"], "", 1, [], "0.10.0")
+    text = report.to_markdown()
+    assert "  - Stay, then apply" in text
+    assert "  - Leave now" in text
