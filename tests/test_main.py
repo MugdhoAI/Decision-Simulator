@@ -48,3 +48,20 @@ def test_collect_inputs_accepts_two_options(monkeypatch):
     answers = iter(["Choose", "A", "B", "done", "context"])
     monkeypatch.setattr("builtins.input", lambda _: next(answers))
     assert collect_inputs() == ("Choose", ["A", "B"], "context")
+
+
+def test_collect_inputs_collapses_messy_answers(monkeypatch):
+    answers = iter(["  Study   abroad or stay ", " Study  abroad ", "Stay   home",
+                    "done", "  I  value\n family "])
+    monkeypatch.setattr("builtins.input", lambda _: next(answers))
+    assert collect_inputs() == (
+        "Study abroad or stay", ["Study abroad", "Stay home"], "I value family"
+    )
+
+
+def test_collect_inputs_reprompts_on_collapsed_duplicate(monkeypatch, capsys):
+    answers = iter(["Choose", "Study abroad", "Study   abroad", "Stay home",
+                    "done", "context"])
+    monkeypatch.setattr("builtins.input", lambda _: next(answers))
+    assert collect_inputs()[1] == ["Study abroad", "Stay home"]
+    assert "Options must be distinct." in capsys.readouterr().out
