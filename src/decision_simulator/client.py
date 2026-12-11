@@ -70,14 +70,15 @@ class ClaudeClient(TextGenerator):
             messages=[{"role": "user", "content": user_prompt}],
         )
         text_parts = [
-            block.text
+            block.text.strip()
             for block in response.content
             if getattr(block, "type", None) == "text"
             and isinstance(getattr(block, "text", None), str)
+            and block.text.strip()
         ]
         if not text_parts:
             raise RuntimeError("Anthropic returned no text content.")
-        return "\n".join(text_parts).strip()
+        return "\n".join(text_parts)
 
     def _with_retry(self, operation: Callable[[], str]) -> str:
         attempts = self.max_retries + 1
