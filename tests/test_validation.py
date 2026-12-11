@@ -25,3 +25,13 @@ def test_validate_options_collapses_repeated_whitespace():
 def test_validate_options_rejects_duplicates_after_collapsing():
     with pytest.raises(ValueError):
         validate_options(["Study abroad", "Study   abroad"])
+
+
+def test_validate_options_rejects_more_than_eight():
+    with pytest.raises(ValueError, match="at most 8"):
+        validate_options([f"Option {i}" for i in range(9)])
+
+
+def test_validate_options_accepts_exactly_eight():
+    options = [f"Option {i}" for i in range(8)]
+    assert validate_options(options) == options
