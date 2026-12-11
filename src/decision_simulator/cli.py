@@ -70,6 +70,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--model", default=None, help="Model to use, overrides DECISION_SIMULATOR_MODEL.")
     parser.add_argument("--max-tokens", type=int, default=600, help="Max tokens per reply (default: 600).")
     parser.add_argument("--timeout", type=float, default=30.0, help="Seconds to wait for each model reply (default: 30).")
+    parser.add_argument("--retries", type=int, default=2, help="Retries for transient model errors (default: 2).")
     parser.add_argument("--json", action="store_true", help="Print the completed report as JSON.")
     parser.add_argument("--output", type=str, help="Write the completed report to a local file (.json or .md).")
     return parser
@@ -83,6 +84,8 @@ def main(argv: list[str] | None = None, client: TextGenerator | None = None) -> 
         parser.error("--max-tokens must be at least 1.")
     if args.timeout <= 0:
         parser.error("--timeout must be positive.")
+    if args.retries < 0:
+        parser.error("--retries cannot be negative.")
     if args.rounds < 1 or args.rounds > MAX_ROUNDS:
         parser.error(f"--rounds must be between 1 and {MAX_ROUNDS}.")
     if args.output and not args.output.lower().endswith((".json", ".md")):
@@ -98,7 +101,7 @@ def main(argv: list[str] | None = None, client: TextGenerator | None = None) -> 
             options = validate_options(args.options)
             user_context = args.context.strip()
 
-        generator = client or ClaudeClient(model=args.model, timeout=args.timeout)
+        generator = client or ClaudeClient(model=args.model, timeout=args.timeout, max_retries=args.retries)
         transcript = run_simulation(
             decision, options, user_context, generator, rounds=args.rounds, max_tokens=args.max_tokens
         )

@@ -34,7 +34,7 @@ def test_main_passes_model_to_client(monkeypatch):
     seen = {}
 
     class StubClient:
-        def __init__(self, model=None, timeout=30.0):
+        def __init__(self, model=None, timeout=30.0, max_retries=2):
             seen["model"] = model
 
         def generate(self, system_prompt, user_prompt, *, max_tokens=600):
@@ -213,7 +213,7 @@ def test_main_passes_timeout_to_client(monkeypatch):
     seen = {}
 
     class StubClient:
-        def __init__(self, model=None, timeout=30.0):
+        def __init__(self, model=None, timeout=30.0, max_retries=2):
             seen["timeout"] = timeout
 
         def generate(self, system_prompt, user_prompt, *, max_tokens=600):
