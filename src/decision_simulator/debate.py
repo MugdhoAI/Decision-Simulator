@@ -14,6 +14,8 @@ class Debate:
         """Run the debate and return its transcript."""
         if rounds < 1:
             raise ValueError("Debate needs at least 1 round.")
+        if max_tokens < 1:
+            raise ValueError("Debate needs max_tokens of at least 1.")
         if not self.personas:
             raise ValueError("Debate needs at least one persona.")
         self.transcript = []
