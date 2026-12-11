@@ -1,5 +1,5 @@
 import pytest
-from decision_simulator.validation import validate_decision, validate_options
+from decision_simulator.validation import clean_context, validate_decision, validate_options
 
 def test_validate_decision_rejects_blank():
     with pytest.raises(ValueError):
@@ -35,3 +35,11 @@ def test_validate_options_rejects_more_than_eight():
 def test_validate_options_accepts_exactly_eight():
     options = [f"Option {i}" for i in range(8)]
     assert validate_options(options) == options
+
+
+def test_clean_context_collapses_whitespace():
+    assert clean_context("  I  value\n family\tand  time ") == "I value family and time"
+
+
+def test_clean_context_keeps_blank_empty():
+    assert clean_context("   \n  ") == ""
