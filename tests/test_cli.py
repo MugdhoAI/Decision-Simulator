@@ -34,7 +34,7 @@ def test_main_passes_model_to_client(monkeypatch):
     seen = {}
 
     class StubClient:
-        def __init__(self, model=None):
+        def __init__(self, model=None, timeout=30.0):
             seen["model"] = model
 
         def generate(self, system_prompt, user_prompt, *, max_tokens=600):
