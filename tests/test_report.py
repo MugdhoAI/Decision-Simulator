@@ -1,6 +1,8 @@
 import json
 
-from decision_simulator.report import build_report, write_markdown_report, write_report
+import pytest
+
+from decision_simulator.report import DebateReport, build_report, write_markdown_report, write_report
 
 
 def test_report_renders_markdown():
@@ -73,3 +75,16 @@ def test_report_markdown_lists_options_with_commas():
     text = report.to_markdown()
     assert "  - Stay, then apply" in text
     assert "  - Leave now" in text
+
+
+def test_report_round_trips_through_json():
+    report = build_report("D", ["A", "B"], "context", 2, ["A: yes"], "0.10.0")
+    loaded = DebateReport.from_json(report.to_json())
+    assert loaded == report
+
+
+def test_report_from_dict_names_missing_fields():
+    with pytest.raises(ValueError, match="missing fields: rounds"):
+        DebateReport.from_dict({"decision": "D", "options": ["A", "B"],
+                                "user_context": "", "transcript": [],
+                                "created_at": "now", "version": "0.10.0"})
