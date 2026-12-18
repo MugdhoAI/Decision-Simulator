@@ -14,7 +14,7 @@ from decision_simulator.demo import DemoClient
 from decision_simulator.estimate import estimate_run
 from decision_simulator.interfaces import TextGenerator
 from decision_simulator.persona import STANCES, build_personas
-from decision_simulator.report import build_report, list_reports, load_report, write_html_report, write_markdown_report, write_report
+from decision_simulator.report import build_report, compare_reports, list_reports, load_report, write_html_report, write_markdown_report, write_report
 from decision_simulator.validation import clean_context, validate_decision, validate_options
 
 MAX_ROUNDS = 10
@@ -87,6 +87,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--synthesis", action="store_true", help="Add a final synthesis round: agreements, disagreements, deciding questions.")
     parser.add_argument("--resume", metavar="PATH", help="Extend a saved JSON report with more rounds.")
     parser.add_argument("--extra-rounds", type=int, default=1, help="Rounds to add when resuming (default: 1).")
+    parser.add_argument("--compare", nargs=2, metavar=("LEFT", "RIGHT"), help="Compare two saved JSON reports and exit.")
     parser.add_argument("--json", action="store_true", help="Print the completed report as JSON.")
     parser.add_argument("--output", type=str, help="Write the completed report to a local file (.json, .md or .html).")
     return parser
@@ -116,6 +117,9 @@ def main(argv: list[str] | None = None, client: TextGenerator | None = None) -> 
         parser.error("--output must end in .json, .md or .html.")
 
     try:
+        if args.compare:
+            print(compare_reports(load_report(args.compare[0]), load_report(args.compare[1])), end="")
+            return 0
         if args.list_reports:
             for path, saved in list_reports(args.list_reports):
                 print(f"{saved.created_at}  {path.name}  {saved.decision}")

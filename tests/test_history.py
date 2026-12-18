@@ -38,3 +38,12 @@ def test_resume_extends_saved_debate(tmp_path, capsys):
     out = capsys.readouterr().out
     assert '"rounds": 2' in out
     assert out.count("Demo reply") == 2
+
+
+def test_compare_two_reports(tmp_path, capsys):
+    left = _save(tmp_path, "a.json", "Study or work")
+    right = _save(tmp_path, "b.json", "Study or travel")
+    assert main(["--compare", str(left), str(right)]) == 0
+    out = capsys.readouterr().out
+    assert "Study or work | Study or travel" in out
+    assert "Shared options: A, B" in out

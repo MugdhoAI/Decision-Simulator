@@ -166,3 +166,21 @@ def list_reports(directory: str | Path) -> list[tuple[Path, DebateReport]]:
         except (OSError, ValueError, KeyError, TypeError):
             continue
     return sorted(found, key=lambda item: item[1].created_at, reverse=True)
+
+
+def compare_reports(left: DebateReport, right: DebateReport) -> str:
+    """Render a plain side by side summary of two saved reports."""
+    def row(label: str, a: object, b: object) -> str:
+        return f"{label}: {a} | {b}"
+
+    lines = [
+        row("Decision", left.decision, right.decision),
+        row("Options", ", ".join(left.options), ", ".join(right.options)),
+        row("Rounds", left.rounds, right.rounds),
+        row("Turns", len(left.transcript), len(right.transcript)),
+        row("Created", left.created_at, right.created_at),
+        row("Version", left.version, right.version),
+    ]
+    shared = set(left.options) & set(right.options)
+    lines.append(f"Shared options: {', '.join(sorted(shared)) or 'none'}")
+    return "\n".join(lines) + "\n"
