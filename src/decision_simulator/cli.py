@@ -13,7 +13,7 @@ from decision_simulator.debate import Debate
 from decision_simulator.demo import DemoClient
 from decision_simulator.estimate import estimate_run
 from decision_simulator.interfaces import TextGenerator
-from decision_simulator.persona import build_personas
+from decision_simulator.persona import STANCES, build_personas
 from decision_simulator.report import build_report, list_reports, load_report, write_html_report, write_markdown_report, write_report
 from decision_simulator.validation import clean_context, validate_decision, validate_options
 
@@ -54,8 +54,9 @@ def run_simulation(
     *,
     rounds: int = 2,
     max_tokens: int = 600,
+    stance: str = "balanced",
 ) -> list[str]:
-    personas = build_personas(decision, options, user_context)
+    personas = build_personas(decision, options, user_context, stance=stance)
     return Debate(client, personas, decision).run(rounds=rounds, max_tokens=max_tokens)
 
 
@@ -80,6 +81,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--estimate", action="store_true", help="Print call and token estimate before running.")
     parser.add_argument("--cost-per-1k-tokens", type=float, default=None, help="Your price per 1000 output tokens, used only for the estimate.")
     parser.add_argument("--max-cost", type=float, default=None, help="Refuse to run if the estimate at your rate exceeds this.")
+    parser.add_argument("--stance", choices=sorted(STANCES), default="balanced", help="Persona stance preset.")
     parser.add_argument("--json", action="store_true", help="Print the completed report as JSON.")
     parser.add_argument("--output", type=str, help="Write the completed report to a local file (.json, .md or .html).")
     return parser
@@ -136,7 +138,7 @@ def main(argv: list[str] | None = None, client: TextGenerator | None = None) -> 
             print("Error: estimated cost exceeds --max-cost, not running.", file=sys.stderr)
             return 1
         if args.dry_run:
-            personas = build_personas(decision, options, user_context)
+            personas = build_personas(decision, options, user_context, stance=args.stance)
             print(f"Decision: {decision}")
             print(f"Rounds: {args.rounds}, max tokens per reply: {args.max_tokens}")
             for persona in personas:
@@ -144,7 +146,7 @@ def main(argv: list[str] | None = None, client: TextGenerator | None = None) -> 
             return 0
         generator = client or (DemoClient() if args.demo else ClaudeClient(model=args.model, timeout=args.timeout, max_retries=args.retries))
         transcript = run_simulation(
-            decision, options, user_context, generator, rounds=args.rounds, max_tokens=args.max_tokens
+            decision, options, user_context, generator, rounds=args.rounds, max_tokens=args.max_tokens, stance=args.stance
         )
         report = build_report(
             decision, options, user_context, args.rounds, transcript, __version__

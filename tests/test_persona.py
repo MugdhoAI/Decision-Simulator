@@ -55,3 +55,16 @@ def test_persona_prompt_names_the_alternatives():
     )
     assert "other choices on the table were: Stayed home, Waited a year" in personas[0].system_prompt
     assert "other choices on the table were: Moved abroad, Waited a year" in personas[1].system_prompt
+
+
+def test_stance_preset_changes_prompt():
+    from decision_simulator.persona import build_personas
+    cautious = build_personas("A or B", ["A", "B"], "", stance="cautious")
+    assert "Lean cautious" in cautious[0].system_prompt
+
+
+def test_unknown_stance_rejected():
+    import pytest
+    from decision_simulator.persona import build_personas
+    with pytest.raises(ValueError):
+        build_personas("A or B", ["A", "B"], "", stance="wild")
