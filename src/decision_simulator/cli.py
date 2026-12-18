@@ -11,6 +11,7 @@ from decision_simulator import __version__
 from decision_simulator.client import ClaudeClient
 from decision_simulator.debate import Debate
 from decision_simulator.demo import DemoClient
+from decision_simulator.estimate import estimate_run
 from decision_simulator.interfaces import TextGenerator
 from decision_simulator.persona import build_personas
 from decision_simulator.report import build_report, list_reports, load_report, write_html_report, write_markdown_report, write_report
@@ -76,6 +77,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--demo", action="store_true", help="Run offline with deterministic demo replies, no API key needed.")
     parser.add_argument("--list-reports", metavar="DIR", help="List saved JSON reports in a folder and exit.")
     parser.add_argument("--show-report", metavar="PATH", help="Print a saved JSON report as Markdown and exit.")
+    parser.add_argument("--estimate", action="store_true", help="Print call and token estimate before running.")
+    parser.add_argument("--cost-per-1k-tokens", type=float, default=None, help="Your price per 1000 output tokens, used only for the estimate.")
+    parser.add_argument("--max-cost", type=float, default=None, help="Refuse to run if the estimate at your rate exceeds this.")
     parser.add_argument("--json", action="store_true", help="Print the completed report as JSON.")
     parser.add_argument("--output", type=str, help="Write the completed report to a local file (.json, .md or .html).")
     return parser
@@ -95,6 +99,10 @@ def main(argv: list[str] | None = None, client: TextGenerator | None = None) -> 
         parser.error(f"--rounds must be between 1 and {MAX_ROUNDS}.")
     if args.context and args.context_file:
         parser.error("--context and --context-file cannot be used together.")
+    if args.cost_per_1k_tokens is not None and args.cost_per_1k_tokens < 0:
+        parser.error("--cost-per-1k-tokens cannot be negative.")
+    if args.max_cost is not None and args.cost_per_1k_tokens is None:
+        parser.error("--max-cost needs --cost-per-1k-tokens, pricing is not guessed.")
     if args.output and not args.output.lower().endswith((".json", ".md", ".html")):
         parser.error("--output must end in .json, .md or .html.")
 
@@ -121,6 +129,12 @@ def main(argv: list[str] | None = None, client: TextGenerator | None = None) -> 
             user_context = clean_context(
                 Path(args.context_file).read_text(encoding="utf-8")
             )
+        estimate = estimate_run(len(options), args.rounds, args.max_tokens, args.cost_per_1k_tokens)
+        if args.estimate or args.max_cost is not None:
+            print(estimate.describe())
+        if args.max_cost is not None and (estimate.estimated_cost or 0) > args.max_cost:
+            print("Error: estimated cost exceeds --max-cost, not running.", file=sys.stderr)
+            return 1
         if args.dry_run:
             personas = build_personas(decision, options, user_context)
             print(f"Decision: {decision}")
