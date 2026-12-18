@@ -13,7 +13,7 @@ from decision_simulator.debate import Debate
 from decision_simulator.demo import DemoClient
 from decision_simulator.interfaces import TextGenerator
 from decision_simulator.persona import build_personas
-from decision_simulator.report import build_report, write_markdown_report, write_report
+from decision_simulator.report import build_report, list_reports, load_report, write_markdown_report, write_report
 from decision_simulator.validation import clean_context, validate_decision, validate_options
 
 MAX_ROUNDS = 10
@@ -74,6 +74,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--retries", type=int, default=2, help="Retries for transient model errors (default: 2).")
     parser.add_argument("--dry-run", action="store_true", help="Validate inputs and print the prompts, without calling any model.")
     parser.add_argument("--demo", action="store_true", help="Run offline with deterministic demo replies, no API key needed.")
+    parser.add_argument("--list-reports", metavar="DIR", help="List saved JSON reports in a folder and exit.")
+    parser.add_argument("--show-report", metavar="PATH", help="Print a saved JSON report as Markdown and exit.")
     parser.add_argument("--json", action="store_true", help="Print the completed report as JSON.")
     parser.add_argument("--output", type=str, help="Write the completed report to a local file (.json or .md).")
     return parser
@@ -97,6 +99,13 @@ def main(argv: list[str] | None = None, client: TextGenerator | None = None) -> 
         parser.error("--output must end in .json or .md.")
 
     try:
+        if args.list_reports:
+            for path, saved in list_reports(args.list_reports):
+                print(f"{saved.created_at}  {path.name}  {saved.decision}")
+            return 0
+        if args.show_report:
+            print(load_report(args.show_report).to_markdown(), end="")
+            return 0
         if args.decision is None and args.options is None:
             decision, options, user_context = collect_inputs()
         elif args.decision is None or not args.options:

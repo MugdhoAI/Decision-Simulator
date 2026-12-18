@@ -125,3 +125,22 @@ def write_report(report: DebateReport, path: str | Path) -> Path:
 def write_markdown_report(report: DebateReport, path: str | Path) -> Path:
     """Atomically write a UTF-8 Markdown report to a local path."""
     return _atomic_write(Path(path), report.to_markdown())
+
+
+def load_report(path: str | Path) -> DebateReport:
+    """Load one saved JSON report from disk."""
+    return DebateReport.from_json(Path(path).read_text(encoding="utf-8"))
+
+
+def list_reports(directory: str | Path) -> list[tuple[Path, DebateReport]]:
+    """List readable JSON reports in a folder, newest first, skipping corrupt files."""
+    folder = Path(directory)
+    if not folder.is_dir():
+        raise ValueError(f"Reports folder does not exist: {folder}")
+    found: list[tuple[Path, DebateReport]] = []
+    for path in sorted(folder.glob("*.json")):
+        try:
+            found.append((path, load_report(path)))
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+    return sorted(found, key=lambda item: item[1].created_at, reverse=True)
