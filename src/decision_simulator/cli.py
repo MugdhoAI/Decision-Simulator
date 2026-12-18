@@ -65,7 +65,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     parser.add_argument("--decision", help="Decision to stress-test.")
     parser.add_argument("--option", action="append", dest="options", help="Decision option. Repeat for each option.")
-    parser.add_argument("--context", default="", help="Background, values, and constraints.")
+    parser.add_argument("--context", default="", help="Background, values, and constraints. Use - to read from stdin.")
     parser.add_argument("--context-file", default=None, help="Read background context from a UTF-8 text file.")
     parser.add_argument("--rounds", type=int, default=2, help="Number of debate rounds (default: 2, max: 10).")
     parser.add_argument("--model", default=None, help="Model to use, overrides DECISION_SIMULATOR_MODEL.")
@@ -106,6 +106,8 @@ def main(argv: list[str] | None = None, client: TextGenerator | None = None) -> 
             options = validate_options(args.options)
             user_context = args.context.strip()
 
+        if args.context == "-":
+            user_context = clean_context(sys.stdin.read())
         if args.context_file:
             user_context = clean_context(
                 Path(args.context_file).read_text(encoding="utf-8")

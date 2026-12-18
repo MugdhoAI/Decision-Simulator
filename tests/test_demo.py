@@ -27,3 +27,11 @@ def test_dry_run_prints_prompts_without_client(capsys):
     ) == 0
     out = capsys.readouterr().out
     assert "Future You: A" in out and "Future You: B" in out
+
+
+def test_context_dash_reads_stdin(monkeypatch, capsys):
+    import io
+    monkeypatch.setattr("sys.stdin", io.StringIO("family matters\\nand budget is tight"))
+    assert main(["--demo", "--decision", "A or B", "--option", "A", "--option", "B",
+                 "--rounds", "1", "--context", "-", "--json"]) == 0
+    assert "family matters and budget is tight" in capsys.readouterr().out
