@@ -21,8 +21,20 @@ class DebateReport:
     created_at: str
     version: str
 
+    @property
+    def word_count(self) -> int:
+        return sum(len(line.split()) for line in self.transcript)
+
+    @property
+    def reading_minutes(self) -> float:
+        """Rough reading time at 200 words per minute."""
+        return round(self.word_count / 200, 1)
+
     def to_dict(self) -> dict[str, object]:
-        return asdict(self)
+        data = asdict(self)
+        data["word_count"] = self.word_count
+        data["reading_minutes"] = self.reading_minutes
+        return data
 
     @classmethod
     def from_dict(cls, data: dict[str, object]) -> "DebateReport":
@@ -74,6 +86,7 @@ class DebateReport:
             f"- Context: {self.user_context or 'none given'}",
             f"- Rounds: {self.rounds}",
             f"- Turns: {len(self.transcript)}",
+            f"- Words: {self.word_count} (about {self.reading_minutes} min to read)",
             f"- Created: {self.created_at}",
             f"- Version: {self.version}",
             "",

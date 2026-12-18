@@ -100,3 +100,12 @@ def test_report_markdown_notes_empty_transcript():
     text = report.to_markdown()
     assert "- Turns: 0" in text
     assert "No debate turns were recorded." in text
+
+
+def test_transcript_stats_in_report():
+    from decision_simulator.report import build_report
+    report = build_report("A or B", ["A", "B"], "", 1,
+                          ["Future You: A: one two three"], "0.11.0")
+    assert report.word_count == 6
+    assert report.to_dict()["word_count"] == 6
+    assert "Words: 6" in report.to_markdown()
