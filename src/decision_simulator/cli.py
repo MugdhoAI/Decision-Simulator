@@ -10,6 +10,7 @@ import anthropic
 from decision_simulator import __version__
 from decision_simulator.client import ClaudeClient
 from decision_simulator.debate import Debate
+from decision_simulator.demo import DemoClient
 from decision_simulator.interfaces import TextGenerator
 from decision_simulator.persona import build_personas
 from decision_simulator.report import build_report, write_markdown_report, write_report
@@ -71,6 +72,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--max-tokens", type=int, default=600, help="Max tokens per reply (default: 600).")
     parser.add_argument("--timeout", type=float, default=30.0, help="Seconds to wait for each model reply (default: 30).")
     parser.add_argument("--retries", type=int, default=2, help="Retries for transient model errors (default: 2).")
+    parser.add_argument("--demo", action="store_true", help="Run offline with deterministic demo replies, no API key needed.")
     parser.add_argument("--json", action="store_true", help="Print the completed report as JSON.")
     parser.add_argument("--output", type=str, help="Write the completed report to a local file (.json or .md).")
     return parser
@@ -107,7 +109,7 @@ def main(argv: list[str] | None = None, client: TextGenerator | None = None) -> 
             user_context = clean_context(
                 Path(args.context_file).read_text(encoding="utf-8")
             )
-        generator = client or ClaudeClient(model=args.model, timeout=args.timeout, max_retries=args.retries)
+        generator = client or (DemoClient() if args.demo else ClaudeClient(model=args.model, timeout=args.timeout, max_retries=args.retries))
         transcript = run_simulation(
             decision, options, user_context, generator, rounds=args.rounds, max_tokens=args.max_tokens
         )
