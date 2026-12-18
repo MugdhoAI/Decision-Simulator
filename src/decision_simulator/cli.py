@@ -13,7 +13,7 @@ from decision_simulator.debate import Debate
 from decision_simulator.demo import DemoClient
 from decision_simulator.interfaces import TextGenerator
 from decision_simulator.persona import build_personas
-from decision_simulator.report import build_report, list_reports, load_report, write_markdown_report, write_report
+from decision_simulator.report import build_report, list_reports, load_report, write_html_report, write_markdown_report, write_report
 from decision_simulator.validation import clean_context, validate_decision, validate_options
 
 MAX_ROUNDS = 10
@@ -77,7 +77,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--list-reports", metavar="DIR", help="List saved JSON reports in a folder and exit.")
     parser.add_argument("--show-report", metavar="PATH", help="Print a saved JSON report as Markdown and exit.")
     parser.add_argument("--json", action="store_true", help="Print the completed report as JSON.")
-    parser.add_argument("--output", type=str, help="Write the completed report to a local file (.json or .md).")
+    parser.add_argument("--output", type=str, help="Write the completed report to a local file (.json, .md or .html).")
     return parser
 
 
@@ -95,8 +95,8 @@ def main(argv: list[str] | None = None, client: TextGenerator | None = None) -> 
         parser.error(f"--rounds must be between 1 and {MAX_ROUNDS}.")
     if args.context and args.context_file:
         parser.error("--context and --context-file cannot be used together.")
-    if args.output and not args.output.lower().endswith((".json", ".md")):
-        parser.error("--output must end in .json or .md.")
+    if args.output and not args.output.lower().endswith((".json", ".md", ".html")):
+        parser.error("--output must end in .json, .md or .html.")
 
     try:
         if args.list_reports:
@@ -137,7 +137,9 @@ def main(argv: list[str] | None = None, client: TextGenerator | None = None) -> 
         )
 
         if args.output:
-            if args.output.lower().endswith(".md"):
+            if args.output.lower().endswith(".html"):
+                write_html_report(report, args.output)
+            elif args.output.lower().endswith(".md"):
                 write_markdown_report(report, args.output)
             else:
                 write_report(report, args.output)

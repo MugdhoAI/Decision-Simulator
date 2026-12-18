@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import html
 import json
 import os
 import tempfile
@@ -46,6 +47,22 @@ class DebateReport:
 
     def to_json(self) -> str:
         return json.dumps(self.to_dict(), indent=2, ensure_ascii=False) + "\n"
+
+    def to_html(self) -> str:
+        """Render a self-contained HTML report with all text escaped."""
+        options = "".join(f"<li>{html.escape(o)}</li>" for o in self.options)
+        turns = "".join(f"<p>{html.escape(line)}</p>" for line in self.transcript)
+        return (
+            "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">"
+            f"<title>{html.escape(self.decision)}</title></head><body>"
+            f"<h1>Decision: {html.escape(self.decision)}</h1>"
+            f"<ul>{options}</ul>"
+            f"<p>Context: {html.escape(self.user_context or 'none given')}</p>"
+            f"<p>Rounds: {self.rounds} | Turns: {len(self.transcript)} | "
+            f"Created: {html.escape(self.created_at)} | Version: {html.escape(self.version)}</p>"
+            f"<h2>Debate</h2>{turns or '<p>No debate turns were recorded.</p>'}"
+            "</body></html>\n"
+        )
 
     def to_markdown(self) -> str:
         """Render the report as a readable Markdown document."""
@@ -125,6 +142,11 @@ def write_report(report: DebateReport, path: str | Path) -> Path:
 def write_markdown_report(report: DebateReport, path: str | Path) -> Path:
     """Atomically write a UTF-8 Markdown report to a local path."""
     return _atomic_write(Path(path), report.to_markdown())
+
+
+def write_html_report(report: DebateReport, path: str | Path) -> Path:
+    """Atomically write a UTF-8 HTML report to a local path."""
+    return _atomic_write(Path(path), report.to_html())
 
 
 def load_report(path: str | Path) -> DebateReport:
