@@ -16,7 +16,7 @@ cd Decision-Simulator
 python -m pip install -e .
 ```
 
-Set `ANTHROPIC_API_KEY` before running a live simulation.
+Set `ANTHROPIC_API_KEY` before running a live simulation. No key handy? `--demo` runs offline with deterministic demo replies, and `--dry-run` prints the exact prompts without calling any model.
 
 ## Run a simulation
 
@@ -63,7 +63,16 @@ decision-simulator --decision "Study or work" --option "Study" --option "Work" -
 - `--max-tokens`: max tokens per reply (default: 600).
 - `--timeout`: seconds to wait for each model reply (default: 30). Must be positive.
 - `--retries`: retries for transient model errors such as connection failures and rate limits (default: 2). Cannot be negative.
-- `--context-file`: read background context from a UTF-8 text file instead of `--context`. The two cannot be combined.
+- `--context-file`: read background context from a UTF-8 text file instead of `--context`. The two cannot be combined. `--context -` reads context from stdin.
+- `--demo`: offline deterministic replies, no API key needed.
+- `--dry-run`: validate inputs and print prompts, zero model calls.
+- `--stance`: persona preset, balanced, cautious, ambitious, pragmatic or values-first.
+- `--synthesis`: final round naming agreements, disagreements and deciding questions.
+- `--estimate`, `--cost-per-1k-tokens`, `--max-cost`: print call and token estimate. Cost uses only a rate you supply, pricing is never guessed, and `--max-cost` refuses runs over budget.
+- `--list-reports DIR`, `--show-report PATH`, `--compare LEFT RIGHT`: browse and compare saved JSON reports. Corrupt files are skipped when listing.
+- `--resume PATH --extra-rounds N`: extend a saved debate with more rounds.
+- `--config PATH --profile NAME`: TOML profiles with model, rounds, max_tokens, timeout, retries and stance. Explicit flags win over profile values.
+- `--output` accepts `.json`, `.md` and `.html`. HTML reports are self-contained with all text escaped. Reports include transcript word count and rough reading time.
 
 A debate takes 2 to 8 options. Each persona is told which other choices were on the table, and Markdown reports include the turn count.
 

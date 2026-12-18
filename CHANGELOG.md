@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.12.0
+
+- Add offline `--demo` provider and `--dry-run` prompt preview.
+- Read context from stdin with `--context -`.
+- List, show, compare and resume saved reports.
+- Add escaped HTML report export and transcript word count with reading time.
+- Add token estimate with user-supplied rate and `--max-cost` guard.
+- Add persona stance presets, final synthesis round and TOML config profiles.
+
 ## 0.11.0
 
 - Add `--retries` and `--context-file` options.
