@@ -56,9 +56,10 @@ def run_simulation(
     max_tokens: int = 600,
     stance: str = "balanced",
     synthesis: bool = False,
+    seed_transcript: list[str] | None = None,
 ) -> list[str]:
     personas = build_personas(decision, options, user_context, stance=stance)
-    return Debate(client, personas, decision).run(rounds=rounds, max_tokens=max_tokens, synthesis=synthesis)
+    return Debate(client, personas, decision).run(rounds=rounds, max_tokens=max_tokens, synthesis=synthesis, seed_transcript=seed_transcript)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -84,6 +85,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--max-cost", type=float, default=None, help="Refuse to run if the estimate at your rate exceeds this.")
     parser.add_argument("--stance", choices=sorted(STANCES), default="balanced", help="Persona stance preset.")
     parser.add_argument("--synthesis", action="store_true", help="Add a final synthesis round: agreements, disagreements, deciding questions.")
+    parser.add_argument("--resume", metavar="PATH", help="Extend a saved JSON report with more rounds.")
+    parser.add_argument("--extra-rounds", type=int, default=1, help="Rounds to add when resuming (default: 1).")
     parser.add_argument("--json", action="store_true", help="Print the completed report as JSON.")
     parser.add_argument("--output", type=str, help="Write the completed report to a local file (.json, .md or .html).")
     return parser
@@ -99,6 +102,8 @@ def main(argv: list[str] | None = None, client: TextGenerator | None = None) -> 
         parser.error("--timeout must be positive.")
     if args.retries < 0:
         parser.error("--retries cannot be negative.")
+    if args.extra_rounds < 1 or args.extra_rounds > MAX_ROUNDS:
+        parser.error(f"--extra-rounds must be between 1 and {MAX_ROUNDS}.")
     if args.rounds < 1 or args.rounds > MAX_ROUNDS:
         parser.error(f"--rounds must be between 1 and {MAX_ROUNDS}.")
     if args.context and args.context_file:
@@ -118,11 +123,20 @@ def main(argv: list[str] | None = None, client: TextGenerator | None = None) -> 
         if args.show_report:
             print(load_report(args.show_report).to_markdown(), end="")
             return 0
-        if args.decision is None and args.options is None:
+        if args.resume:
+            saved = load_report(args.resume)
+            decision, options, user_context = saved.decision, saved.options, saved.user_context
+            seed = list(saved.transcript)
+            total_rounds = saved.rounds + args.extra_rounds
+        elif args.decision is None and args.options is None:
             decision, options, user_context = collect_inputs()
+            seed = None
+            total_rounds = args.rounds
         elif args.decision is None or not args.options:
             parser.error("--decision and at least two --option values must be provided together.")
         else:
+            seed = None
+            total_rounds = args.rounds
             decision = validate_decision(args.decision)
             options = validate_options(args.options)
             user_context = args.context.strip()
@@ -133,7 +147,7 @@ def main(argv: list[str] | None = None, client: TextGenerator | None = None) -> 
             user_context = clean_context(
                 Path(args.context_file).read_text(encoding="utf-8")
             )
-        estimate = estimate_run(len(options), args.rounds, args.max_tokens, args.cost_per_1k_tokens, extra_calls=1 if args.synthesis else 0)
+        estimate = estimate_run(len(options), args.extra_rounds if args.resume else args.rounds, args.max_tokens, args.cost_per_1k_tokens, extra_calls=1 if args.synthesis else 0)
         if args.estimate or args.max_cost is not None:
             print(estimate.describe())
         if args.max_cost is not None and (estimate.estimated_cost or 0) > args.max_cost:
@@ -148,10 +162,10 @@ def main(argv: list[str] | None = None, client: TextGenerator | None = None) -> 
             return 0
         generator = client or (DemoClient() if args.demo else ClaudeClient(model=args.model, timeout=args.timeout, max_retries=args.retries))
         transcript = run_simulation(
-            decision, options, user_context, generator, rounds=args.rounds, max_tokens=args.max_tokens, stance=args.stance, synthesis=args.synthesis
+            decision, options, user_context, generator, rounds=args.extra_rounds if args.resume else args.rounds, max_tokens=args.max_tokens, stance=args.stance, synthesis=args.synthesis, seed_transcript=seed
         )
         report = build_report(
-            decision, options, user_context, args.rounds, transcript, __version__
+            decision, options, user_context, total_rounds, transcript, __version__
         )
 
         if args.output:

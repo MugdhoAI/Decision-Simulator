@@ -10,7 +10,7 @@ class Debate:
         self.decision = decision
         self.transcript: list[str] = []
 
-    def run(self, rounds: int = 2, max_tokens: int = 600, synthesis: bool = False) -> list[str]:
+    def run(self, rounds: int = 2, max_tokens: int = 600, synthesis: bool = False, seed_transcript: list[str] | None = None) -> list[str]:
         """Run the debate and return its transcript."""
         if rounds < 1:
             raise ValueError("Debate needs at least 1 round.")
@@ -18,12 +18,12 @@ class Debate:
             raise ValueError("Debate needs max_tokens of at least 1.")
         if not self.personas:
             raise ValueError("Debate needs at least one persona.")
-        self.transcript = []
+        self.transcript = list(seed_transcript or [])
         for persona in self.personas:
             persona.history.clear()
         for round_number in range(1, rounds + 1):
             for persona in self.personas:
-                prompt = self._build_prompt(persona, round_number)
+                prompt = self._build_prompt(persona, round_number + (1 if seed_transcript else 0))
                 reply = self.client.generate(
                     system_prompt=persona.system_prompt,
                     user_prompt=prompt,

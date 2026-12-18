@@ -30,3 +30,11 @@ def test_html_report_escapes_transcript(tmp_path):
     text = path.read_text(encoding="utf-8")
     assert "<script>" not in text
     assert "&lt;script&gt;" in text and "&lt;b&gt;Study&lt;/b&gt;" in text
+
+
+def test_resume_extends_saved_debate(tmp_path, capsys):
+    path = _save(tmp_path, "one.json", "Study or work")
+    assert main(["--demo", "--resume", str(path), "--extra-rounds", "1", "--json"]) == 0
+    out = capsys.readouterr().out
+    assert '"rounds": 2' in out
+    assert out.count("Demo reply") == 2
