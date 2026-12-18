@@ -10,7 +10,7 @@ class Debate:
         self.decision = decision
         self.transcript: list[str] = []
 
-    def run(self, rounds: int = 2, max_tokens: int = 600) -> list[str]:
+    def run(self, rounds: int = 2, max_tokens: int = 600, synthesis: bool = False) -> list[str]:
         """Run the debate and return its transcript."""
         if rounds < 1:
             raise ValueError("Debate needs at least 1 round.")
@@ -34,6 +34,20 @@ class Debate:
                 line = f"{persona.label}: {reply}"
                 self.transcript.append(line)
                 persona.history.append(reply)
+        if synthesis:
+            reply = self.client.generate(
+                system_prompt="You are a neutral synthesiser, not a future self.",
+                user_prompt=(
+                    "Write a synthesis of this debate. Name where the future "
+                    "selves agree, where they genuinely disagree, and the "
+                    "deciding questions the user should answer before choosing."
+                    "\n\n" + "\n".join(self.transcript)
+                ),
+                max_tokens=max_tokens,
+            ).strip()
+            if not reply:
+                raise ValueError("Synthesis returned an empty response.")
+            self.transcript.append(f"Synthesis: {reply}")
         return list(self.transcript)
 
     def _build_prompt(self, persona: Persona, round_number: int) -> str:

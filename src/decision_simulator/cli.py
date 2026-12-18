@@ -55,9 +55,10 @@ def run_simulation(
     rounds: int = 2,
     max_tokens: int = 600,
     stance: str = "balanced",
+    synthesis: bool = False,
 ) -> list[str]:
     personas = build_personas(decision, options, user_context, stance=stance)
-    return Debate(client, personas, decision).run(rounds=rounds, max_tokens=max_tokens)
+    return Debate(client, personas, decision).run(rounds=rounds, max_tokens=max_tokens, synthesis=synthesis)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -82,6 +83,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--cost-per-1k-tokens", type=float, default=None, help="Your price per 1000 output tokens, used only for the estimate.")
     parser.add_argument("--max-cost", type=float, default=None, help="Refuse to run if the estimate at your rate exceeds this.")
     parser.add_argument("--stance", choices=sorted(STANCES), default="balanced", help="Persona stance preset.")
+    parser.add_argument("--synthesis", action="store_true", help="Add a final synthesis round: agreements, disagreements, deciding questions.")
     parser.add_argument("--json", action="store_true", help="Print the completed report as JSON.")
     parser.add_argument("--output", type=str, help="Write the completed report to a local file (.json, .md or .html).")
     return parser
@@ -131,7 +133,7 @@ def main(argv: list[str] | None = None, client: TextGenerator | None = None) -> 
             user_context = clean_context(
                 Path(args.context_file).read_text(encoding="utf-8")
             )
-        estimate = estimate_run(len(options), args.rounds, args.max_tokens, args.cost_per_1k_tokens)
+        estimate = estimate_run(len(options), args.rounds, args.max_tokens, args.cost_per_1k_tokens, extra_calls=1 if args.synthesis else 0)
         if args.estimate or args.max_cost is not None:
             print(estimate.describe())
         if args.max_cost is not None and (estimate.estimated_cost or 0) > args.max_cost:
@@ -146,7 +148,7 @@ def main(argv: list[str] | None = None, client: TextGenerator | None = None) -> 
             return 0
         generator = client or (DemoClient() if args.demo else ClaudeClient(model=args.model, timeout=args.timeout, max_retries=args.retries))
         transcript = run_simulation(
-            decision, options, user_context, generator, rounds=args.rounds, max_tokens=args.max_tokens, stance=args.stance
+            decision, options, user_context, generator, rounds=args.rounds, max_tokens=args.max_tokens, stance=args.stance, synthesis=args.synthesis
         )
         report = build_report(
             decision, options, user_context, args.rounds, transcript, __version__

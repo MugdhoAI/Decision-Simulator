@@ -112,3 +112,17 @@ def test_debate_rerun_clears_transcript_and_history():
     transcript = debate.run(rounds=1)
     assert len(transcript) == 2
     assert all(len(persona.history) == 1 for persona in personas)
+
+
+def test_synthesis_round_appended():
+    from decision_simulator.debate import Debate
+    from decision_simulator.persona import build_personas
+
+    class FakeClient:
+        def generate(self, system_prompt, user_prompt, *, max_tokens=600):
+            return "agreed on cost, split on risk"
+
+    debate = Debate(FakeClient(), build_personas("A or B", ["A", "B"], ""), "A or B")
+    transcript = debate.run(rounds=1, synthesis=True)
+    assert transcript[-1].startswith("Synthesis:")
+    assert len(transcript) == 3
