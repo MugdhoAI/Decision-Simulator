@@ -9,6 +9,7 @@ import anthropic
 
 from decision_simulator import __version__
 from decision_simulator.client import ClaudeClient
+from decision_simulator.config import load_profile
 from decision_simulator.debate import Debate
 from decision_simulator.demo import DemoClient
 from decision_simulator.estimate import estimate_run
@@ -88,6 +89,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--resume", metavar="PATH", help="Extend a saved JSON report with more rounds.")
     parser.add_argument("--extra-rounds", type=int, default=1, help="Rounds to add when resuming (default: 1).")
     parser.add_argument("--compare", nargs=2, metavar=("LEFT", "RIGHT"), help="Compare two saved JSON reports and exit.")
+    parser.add_argument("--config", metavar="PATH", help="TOML config file with named profiles.")
+    parser.add_argument("--profile", metavar="NAME", help="Profile name from --config. Explicit flags win.")
     parser.add_argument("--json", action="store_true", help="Print the completed report as JSON.")
     parser.add_argument("--output", type=str, help="Write the completed report to a local file (.json, .md or .html).")
     return parser
@@ -96,6 +99,20 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None, client: TextGenerator | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.profile and not args.config:
+        parser.error("--profile needs --config.")
+    if args.config and args.profile:
+        try:
+            profile = load_profile(args.config, args.profile)
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
+        given = {item.split("=", 1)[0] for item in (argv or [])}
+        flag_for = {"rounds": "--rounds", "max_tokens": "--max-tokens",
+                    "timeout": "--timeout", "retries": "--retries",
+                    "stance": "--stance", "model": "--model"}
+        for key, value in profile.items():
+            if flag_for[key] not in given:
+                setattr(args, key, value)
 
     if args.max_tokens < 1:
         parser.error("--max-tokens must be at least 1.")
